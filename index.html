@@ -34,7 +34,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
 <body>
 <header><div class="brand">Church of North India · Mumbai</div><h1>Family Registration</h1><p>Ambroli Marathi Church</p></header>
 <main class="wrap">
-<div class="notice"><b>Membership validation:</b> Living family members and the coordinator must be selected from the existing approved church membership list. Deceased family members can be entered manually. This form saves to a separate registration spreadsheet.</div>
+<div class="notice"><b>Membership validation:</b> Living family members and the coordinator must be selected from the existing approved church membership list. Deceased family members can be entered manually. Every submission is saved to a separate registration database with status PENDING. The existing church register is not changed.</div>
 <form id="registration">
 <section class="card"><h2>Family details</h2><div class="grid">
 <div class="field"><label for="familyName">Family name *</label><input id="familyName" required maxlength="120" placeholder="Enter family name"></div>
@@ -144,7 +144,7 @@ window.addEventListener('message',event=>{
   if(event.origin!=='https://script.google.com'&&!event.origin.endsWith('.googleusercontent.com'))return;
   const d=event.data;if(!d||d.type!=='AMC_REGISTRATION_RESULT')return;
   document.getElementById('submit').disabled=false;pendingSubmit=false;
-  if(d.ok){setStatus('Registration saved successfully. Family reference: '+d.result.familyId,'ok');form.reset();people.innerHTML='';addPerson('Coordinator');coordinatorSelected=false;}
+  if(d.ok){setStatus('Registration submitted and saved as PENDING VERIFICATION. Family reference: '+d.result.familyId,'ok');form.reset();people.innerHTML='';addPerson('Coordinator');coordinatorSelected=false;}
   else setStatus(d.message||'Unable to save registration.','error');
 });
 </script></body></html>
