@@ -137,11 +137,11 @@ function canonicalMember_(name) {
 function validDate_(value, label) {
   const v = String(value || '').trim();
   if (!v) return '';
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(v)) throw new Error(label + ' is invalid.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error(label + ' is invalid.');
   return v;
 }
 function normalize_(s) {
-  return String(s || '').trim().toLowerCase().replace(/\\s+/g, ' ');
+  return String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 function ensureTab_(ss, name, headers) {
   let sh = ss.getSheetByName(name);
