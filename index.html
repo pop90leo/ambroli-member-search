@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b35">
+<title>Ambroli Marathi Church | Family Registration</title>
+<style>
+:root{--green:#173b35;--green2:#245b4d;--gold:#c69b52;--ink:#20312c;--muted:#66756f;--line:#dce5df;--paper:#f6f8f5;--white:#fff;--red:#a43d36}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--green);color:white;padding:26px 18px 30px;text-align:center;border-bottom:4px solid var(--gold)}
+.brand{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#e4d2ad;font-weight:700}
+h1{font-family:Georgia,serif;font-weight:500;font-size:clamp(26px,5vw,38px);margin:8px 0 4px}
+header p{margin:0;color:#d9e5df}.wrap{max-width:850px;margin:24px auto;padding:0 14px 50px}
+.notice{background:#fff8e9;border:1px solid #ead8b4;border-radius:12px;padding:13px 15px;color:#66512e;margin-bottom:18px;font-size:13px}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 5px 18px #183b3510}
+.card h2{font:500 21px Georgia,serif;margin:0 0 16px;color:var(--green)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{min-width:0;position:relative}
+label{display:block;font-size:13px;font-weight:650;margin:0 0 6px;color:#40544b}
+input,textarea,select{width:100%;border:1px solid #cbd8d0;border-radius:9px;padding:11px 12px;background:white;color:var(--ink);font:inherit;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--green2);box-shadow:0 0 0 3px #245b4d18}
+textarea{min-height:78px;resize:vertical}.full{grid-column:1/-1}.hint{font-size:12px;color:var(--muted);margin-top:5px}
+.suggestions{display:none;position:absolute;z-index:5;top:100%;left:0;right:0;background:white;border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 20px #0002;max-height:210px;overflow:auto}
+.suggestions button{display:block;width:100%;text-align:left;border:0;background:white;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer}.suggestions button:hover{background:#edf4ef}
+.member{border:1px solid var(--line);border-radius:12px;padding:15px;margin:12px 0;background:#fcfdfb}
+.member-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.member-head strong{color:var(--green)}
+.btn{border:0;border-radius:9px;padding:11px 16px;font:650 14px inherit;cursor:pointer}
+.btn-add{background:#e9f1eb;color:var(--green)}.btn-remove{background:#fff0ee;color:var(--red);padding:7px 10px}
+.btn-submit{background:var(--green);color:white;width:100%;padding:14px;font-size:16px;margin-top:4px}
+.check{display:flex;align-items:center;gap:9px;margin:10px 0}.check input{width:auto}
+.status{display:none;padding:12px 14px;border-radius:10px;margin:12px 0}.status.error{display:block;background:#fff0ee;color:#8b302a}.status.ok{display:block;background:#eaf5ed;color:#22583a}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.card{padding:16px}.wrap{margin-top:16px}}
+</style></head>
+<body>
+<header><div class="brand">Church of North India · Mumbai</div><h1>Family Registration</h1><p>Ambroli Marathi Church</p></header>
+<main class="wrap">
+<div class="notice"><b>Membership validation:</b> Living family members and the coordinator must be selected from the existing approved church membership list. Deceased family members can be entered manually. This form saves to a separate registration spreadsheet.</div>
+<form id="registration">
+<section class="card"><h2>Family details</h2><div class="grid">
+<div class="field"><label for="familyName">Family name *</label><input id="familyName" required maxlength="120" placeholder="Enter family name"></div>
+<div class="field"><label for="coordinator">Family coordinator (church member) *</label><input id="coordinator" required autocomplete="off" placeholder="Type at least 2 letters"><div class="suggestions" id="coordSuggestions"></div><div class="hint" id="coordHint">Choose a name from the suggestions.</div></div>
+<div class="field"><label for="phone">Contact number</label><input id="phone" type="tel" maxlength="20" placeholder="Mobile number"></div>
+<div class="field full"><label for="address">Residential address</label><textarea id="address" maxlength="500" placeholder="House / building, area, city"></textarea></div>
+</div></section>
+<section class="card"><h2>Family members</h2><p class="hint">Add the coordinator and other family members. Every living person must match the membership register.</p><div id="people"></div><button type="button" class="btn btn-add" id="addPerson">＋ Add family member</button></section>
+<div id="status" class="status" role="status"></div>
+<button class="btn btn-submit" id="submit" type="submit">Submit family registration</button>
+</form>
+<footer>Ambroli Marathi Church · Family Information Register</footer>
+</main>
+<iframe name="submissionFrame" id="submissionFrame" title="Registration response" style="display:none"></iframe>
+<script>
+const API_URL = 'PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE';
+const form = document.getElementById('registration');
+const people = document.getElementById('people');
+const statusBox = document.getElementById('status');
+let sequence = 0, coordinatorSelected = false, pendingSubmit = false;
+
+function setStatus(message, type){statusBox.textContent=message;statusBox.className='status '+type;}
+function searchMembers(query, callback){
+  if(!API_URL.startsWith('https://script.google.com/')){callback([]);return;}
+  const cb='amcCb'+Date.now()+Math.floor(Math.random()*1000);
+  const script=document.createElement('script');
+  const timer=setTimeout(()=>{cleanup();callback([]);},9000);
+  function cleanup(){clearTimeout(timer);delete window[cb];script.remove();}
+  window[cb]=data=>{cleanup();callback(data&&data.ok?data.results:[]);};
+  script.onerror=()=>{cleanup();callback([]);};
+  script.src=API_URL+'?action=search&q='+encodeURIComponent(query)+'&callback='+cb;
+  document.body.appendChild(script);
+}
+function autocomplete(input, box, onSelect){
+  let chosen='';
+  input.addEventListener('input',()=>{
+    chosen='';onSelect(false);const q=input.value.trim();box.innerHTML='';
+    if(q.length<2){box.style.display='none';return;}
+    searchMembers(q,results=>{
+      if(input.value.trim()!==q)return;
+      box.innerHTML='';
+      results.forEach(name=>{
+        const b=document.createElement('button');b.type='button';b.textContent=name;
+        b.addEventListener('click',()=>{input.value=name;chosen=name;box.style.display='none';onSelect(true);});
+        box.appendChild(b);
+      });
+      if(!results.length){const b=document.createElement('button');b.type='button';b.textContent='No matching approved member found';b.disabled=true;box.appendChild(b);}
+      box.style.display='block';
+    });
+  });
+  input.addEventListener('blur',()=>setTimeout(()=>{box.style.display='none';},180));
+  return ()=>chosen===input.value;
+}
+autocomplete(document.getElementById('coordinator'),document.getElementById('coordSuggestions'),v=>{coordinatorSelected=v;});
+
+function addPerson(defaultRelationship='Other'){
+  const id=++sequence, el=document.createElement('div');el.className='member';
+  el.innerHTML=`
+  <div class="member-head"><strong>Family member ${id}</strong><button type="button" class="btn btn-remove">Remove</button></div>
+  <div class="grid">
+   <div class="field"><label>Full name *</label><input class="person-name" required autocomplete="off" placeholder="Search church member"><div class="suggestions"></div><div class="hint">Select a suggestion for living members.</div></div>
+   <div class="field"><label>Relationship *</label><select class="relationship"><option>Coordinator</option><option>Spouse</option><option>Son</option><option>Daughter</option><option>Father</option><option>Mother</option><option>Brother</option><option>Sister</option><option>Grandparent</option><option>Grandchild</option><option>Other</option></select></div>
+   <div class="field"><label>Birthday</label><input class="birthday" type="date"></div>
+   <div class="field"><label>Wedding anniversary</label><input class="anniversary" type="date"></div>
+   <div class="field deceased-date" style="display:none"><label>Memorial date</label><input class="memorial" type="date"></div>
+   <div class="field full"><label>Notes (optional)</label><input class="notes" maxlength="500" placeholder="Additional information"></div>
+  </div>
+  <label class="check"><input class="deceased" type="checkbox"> This family member is deceased</label>`;
+  el.querySelector('.relationship').value=defaultRelationship;
+  const name=el.querySelector('.person-name'), box=el.querySelector('.suggestions');
+  let selected=false;
+  autocomplete(name,box,v=>{selected=v;name.dataset.valid=v?'yes':'no';});
+  el.querySelector('.deceased').addEventListener('change',e=>{
+    el.querySelector('.deceased-date').style.display=e.target.checked?'block':'none';
+    name.placeholder=e.target.checked?'Enter name':'Search church member';
+    if(e.target.checked){name.dataset.valid='deceased';selected=true;}else{name.dataset.valid='no';selected=false;}
+  });
+  el.querySelector('.btn-remove').addEventListener('click',()=>el.remove());
+  people.appendChild(el);
+}
+document.getElementById('addPerson').addEventListener('click',()=>addPerson());
+addPerson('Coordinator');
+document.getElementById('coordinator').addEventListener('change',()=>{coordinatorSelected=false;});
+
+form.addEventListener('submit',e=>{
+  e.preventDefault();statusBox.className='status';
+  if(!API_URL.startsWith('https://script.google.com/')){setStatus('The registration service has not been connected yet. The administrator must deploy the Apps Script and add its Web App URL.','error');return;}
+  const coord=document.getElementById('coordinator');
+  if(!coordinatorSelected){setStatus('Select the coordinator from the approved member suggestions.','error');coord.focus();return;}
+  const rows=[...people.querySelectorAll('.member')];
+  const data=[];
+  for(const row of rows){
+    const name=row.querySelector('.person-name'), deceased=row.querySelector('.deceased').checked;
+    if(!name.value.trim()||(!deceased&&name.dataset.valid!=='yes')){setStatus('Select an approved church member for every living person. Deceased family members can be entered manually.','error');name.focus();return;}
+    data.push({name:name.value.trim(),relationship:row.querySelector('.relationship').value,deceased,
+      birthday:row.querySelector('.birthday').value,anniversary:row.querySelector('.anniversary').value,
+      memorial:row.querySelector('.memorial').value,notes:row.querySelector('.notes').value});
+  }
+  const payload={familyName:document.getElementById('familyName').value,coordinatorName:coord.value,
+    phone:document.getElementById('phone').value,address:document.getElementById('address').value,people:data};
+  const hidden=document.createElement('form');hidden.method='POST';hidden.action=API_URL;hidden.target='submissionFrame';
+  const field=document.createElement('input');field.type='hidden';field.name='payload';field.value=JSON.stringify(payload);hidden.appendChild(field);
+  document.body.appendChild(hidden);pendingSubmit=true;document.getElementById('submit').disabled=true;
+  setStatus('Submitting registration…','ok');hidden.submit();hidden.remove();
+});
+window.addEventListener('message',event=>{
+  if(event.origin!=='https://script.google.com'&&!event.origin.endsWith('.googleusercontent.com'))return;
+  const d=event.data;if(!d||d.type!=='AMC_REGISTRATION_RESULT')return;
+  document.getElementById('submit').disabled=false;pendingSubmit=false;
+  if(d.ok){setStatus('Registration saved successfully. Family reference: '+d.result.familyId,'ok');form.reset();people.innerHTML='';addPerson('Coordinator');coordinatorSelected=false;}
+  else setStatus(d.message||'Unable to save registration.','error');
+});
+</script></body></html>
