@@ -21,11 +21,11 @@ function setupRegistrationDatabase() {
   }
   ensureTab_(ss, 'FamilyGroups', [
     'Family ID', 'Family Name', 'Coordinator Name', 'Contact Number',
-    'Address', 'Submitted At', 'Source'
+    'Address', 'Submitted At', 'Source', 'Verification Status', 'Verified By', 'Verified At'
   ]);
   ensureTab_(ss, 'FamilyMembers', [
     'Record ID', 'Family ID', 'Full Name', 'Relationship', 'Existing Church Member',
-    'Deceased', 'Birthday', 'Wedding Anniversary', 'Memorial Date', 'Notes'
+    'Deceased', 'Birthday', 'Wedding Anniversary', 'Memorial Date', 'Notes', 'Verification Status', 'Verified By', 'Verified At'
   ]);
   Logger.log('NEW REGISTRATION SPREADSHEET: ' + ss.getUrl());
   return ss.getUrl();
@@ -90,14 +90,14 @@ function saveRegistration_(data) {
     ss.getSheetByName('FamilyGroups').appendRow([
       familyId, String(data.familyName).trim(), coordinator,
       String(data.phone || '').trim(), String(data.address || '').trim(),
-      new Date(), 'GitHub Pages'
+      new Date(), 'GitHub Pages', 'PENDING', '', ''
     ]);
     const sh = ss.getSheetByName('FamilyMembers');
     validPeople.forEach(function (p) {
       sh.appendRow([
         'AMC-PER-' + Utilities.getUuid().slice(0, 8).toUpperCase(),
         familyId, p.name, p.relationship, p.existing, p.deceased,
-        p.birthday, p.anniversary, p.memorial, p.notes
+        p.birthday, p.anniversary, p.memorial, p.notes, 'PENDING', '', ''
       ]);
     });
     return { familyId: familyId };
