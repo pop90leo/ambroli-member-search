@@ -148,8 +148,27 @@ function ensureTab_(ss, name, headers) {
   if (!sh) sh = ss.insertSheet(name);
   if (sh.getLastRow() === 0) {
     sh.getRange(1, 1, 1, headers.length).setValues([headers]);
-    sh.setFrozenRows(1);
+  } else {
+    const existing = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getDisplayValues()[0];
+    headers.forEach(function (header) {
+      if (existing.indexOf(header) === -1) {
+        const col = sh.getLastColumn() + 1;
+        sh.getRange(1, col).setValue(header);
+        existing.push(header);
+      }
+    });
   }
+  const statusCol = headers.indexOf('Verification Status') + 1;
+  if (statusCol > 0 && sh.getLastRow() > 1) {
+    const range = sh.getRange(2, statusCol, sh.getLastRow() - 1, 1);
+    const values = range.getValues();
+    let changed = false;
+    values.forEach(function (row) {
+      if (!String(row[0] || '').trim()) { row[0] = 'PENDING'; changed = true; }
+    });
+    if (changed) range.setValues(values);
+  }
+  sh.setFrozenRows(1);
   return sh;
 }
 function jsonp_(obj, callback) {
